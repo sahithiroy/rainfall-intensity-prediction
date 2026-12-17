@@ -11,9 +11,9 @@ INK, TEAL, MIST, AMBER, GREY = "#16283A", "#1F7A8C", "#EEF4F8", "#F2A541", "#5A6
 W, H = 12.1, 5.4
 
 
-def canvas():
-    fig, ax = plt.subplots(figsize=(W, H), dpi=200)
-    ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis("off")
+def canvas(h=H):
+    fig, ax = plt.subplots(figsize=(W, h), dpi=200)
+    ax.set_xlim(0, W); ax.set_ylim(0, h); ax.axis("off")
     return fig, ax
 
 
@@ -41,27 +41,37 @@ def actor(ax, x, y, name):
 
 # ----------------------------------------------------------------------------- use case
 def use_case():
-    fig, ax = canvas()
-    ax.add_patch(FancyBboxPatch((2.6, 0.15), 6.9, 5.1, boxstyle="round,pad=0.02,rounding_size=0.15",
+    fig, ax = canvas(6.4)
+    ax.add_patch(FancyBboxPatch((2.6, 0.15), 6.9, 6.1, boxstyle="round,pad=0.02,rounding_size=0.15",
                                 fc=MIST, ec=GREY, lw=1.2))
-    ax.text(6.05, 5.0, "Rainfall Intensity Prediction System", ha="center", fontsize=13, fontweight="bold", color=INK)
-    user_cases = ["Enter weather parameters", "Predict rainfall intensity", "View class probabilities",
-                  "View advice & charts"]
-    dev_cases = ["Collect weather data", "Pre-process data", "Select features",
-                 "Train & evaluate models"]
-    ys = [4.25, 3.2, 2.15, 1.05]
-    for y, t in zip(ys, user_cases):
-        ax.add_patch(Ellipse((4.45, y), 3.2, 0.72, fc="white", ec=TEAL, lw=1.6))
+    ax.text(6.05, 5.95, "Rainfall Intensity Prediction System", ha="center", fontsize=13, fontweight="bold", color=INK)
+    user_cases = ["Use live mode", "Enter weather parameters", "Predict rainfall intensity",
+                  "View probabilities & next hours", "View advice & charts"]
+    uys = [5.2, 4.2, 3.2, 2.1, 1.0]
+    dev_cases = ["Collect weather data", "Pre-process data", "Select features", "Train & evaluate models"]
+    dys = [5.2, 3.8, 2.4, 1.0]
+    for y, t in zip(uys, user_cases):
+        ax.add_patch(Ellipse((4.45, y), 3.3, 0.72, fc="white", ec=TEAL, lw=1.6))
         ax.text(4.45, y, t, ha="center", va="center", fontsize=11, color=INK)
-    for y, t in zip(ys, dev_cases):
-        ax.add_patch(Ellipse((7.7, y), 3.2, 0.72, fc="white", ec=AMBER, lw=1.6))
-        ax.text(7.7, y, t, ha="center", va="center", fontsize=11, color=INK)
-    actor(ax, 1.2, 2.5, "User")
-    actor(ax, 10.9, 2.5, "Admin")
-    for y in ys:
-        ax.plot([1.5, 2.85], [2.95, y], color=GREY, lw=1)
-        ax.plot([10.6, 9.3], [2.95, y], color=GREY, lw=1)
-    arrow(ax, 4.45, 3.89, 4.45, 3.56, dashed=True)
+    for y, t in zip(dys, dev_cases):
+        ax.add_patch(Ellipse((7.75, y), 3.2, 0.72, fc="white", ec=AMBER, lw=1.6))
+        ax.text(7.75, y, t, ha="center", va="center", fontsize=11, color=INK)
+    actor(ax, 1.2, 2.4, "User")
+    actor(ax, 10.9, 2.6, "Admin")
+    for y in uys:
+        ax.plot([1.5, 2.8], [2.85, y], color=GREY, lw=1)
+    for y in dys:
+        ax.plot([10.6, 9.35], [3.05, y], color=GREY, lw=1)
+    # external system actor: Open-Meteo API (serves the live data and the training data)
+    ax.add_patch(FancyBboxPatch((0.25, 4.85), 1.95, 0.75, boxstyle="round,pad=0.02,rounding_size=0.08",
+                                fc="white", ec=INK, lw=1.4))
+    ax.text(1.22, 5.4, "<<system>>", ha="center", va="center", fontsize=8.5, color=GREY)
+    ax.text(1.22, 5.08, "Open-Meteo API", ha="center", va="center", fontsize=11, fontweight="bold", color=INK)
+    ax.plot([2.2, 2.8], [5.2, 5.2], color=GREY, lw=1)
+    ax.plot([2.2, 2.45, 2.45, 7.75, 7.75], [5.5, 5.5, 5.75, 5.75, 5.56], color=GREY, lw=1)
+    arrow(ax, 4.45, 4.84, 4.45, 4.56, dashed=True)
+    ax.text(4.55, 4.70, "<<extend>>", fontsize=9, color=GREY, va="center")
+    arrow(ax, 4.45, 3.84, 4.45, 3.56, dashed=True)
     ax.text(4.55, 3.70, "<<include>>", fontsize=9, color=GREY, va="center")
     save(fig, "uml_use_case.png")
 
@@ -88,15 +98,17 @@ def class_diagram():
     b1 = cls(0.1, 5.3, 2.75, "WeatherDataFetcher", ["- api_url: str", "- latitude, longitude: float",
              "- hourly_vars: list"], ["+ fetch(): DataFrame", "+ save_csv(path)"])
     b2 = cls(3.15, 5.3, 2.75, "Preprocessor", ["- class_bins: list", "- clip_quantiles: tuple"],
-             ["+ clean(df): DataFrame", "+ engineer_features(df)", "+ intensity_class(mm): int"])
+             ["+ clean(df): DataFrame", "+ add_features(df)", "+ intensity_class(mm): int"])
     b3 = cls(6.2, 5.3, 2.75, "FeatureSelector", ["- n_selected: int = 20", "- ranking: DataFrame"],
              ["+ rank(X, y)", "+ select(): list"])
     b4 = cls(9.25, 5.3, 2.75, "ModelTrainer", ["- models: dict", "- results: DataFrame"],
              ["+ train(X, y)", "+ evaluate(X, y): dict", "+ save_best()"])
     b5 = cls(3.15, 2.35, 2.75, "XGBoostModel", ["- n_estimators = 800", "- max_depth = 7",
              "- learning_rate = 0.05"], ["+ fit(X, y)", "+ predict_proba(x)"])
-    b6 = cls(6.2, 2.35, 2.75, "PredictionApp", ["- model: XGBoostModel", "- features: list"],
-             ["+ read_inputs()", "+ show_prediction()"])
+    b6 = cls(6.2, 2.35, 2.75, "PredictionApp", ["- model: XGBoostModel", "- mode: manual | live"],
+             ["+ manual_inputs()", "+ live_inputs()", "+ show_prediction()"])
+    b8 = cls(0.1, 2.35, 2.75, "LiveWeatherClient", ["- api_url: forecast API", "- past_days = 2",
+             "- forecast_days = 2"], ["+ fetch_hourly(): DataFrame", "+ build_features(df)"])
     b7 = cls(9.25, 2.35, 2.75, "Evaluator", ["- metrics: dict"],
              ["+ confusion_matrix()", "+ shap_explain()"])
     # associations (top row: data flow)
@@ -107,40 +119,51 @@ def class_diagram():
     arrow(ax, 9.25, b4 + 0.05 if False else 3.25, 4.53, 2.38, None)  # trainer -> xgb
     ax.text(7.2, 2.95, "trains", fontsize=10, color=INK, rotation=-11)
     arrow(ax, 6.2, 1.6, 5.9, 1.6, None)                          # app -> xgb
+    # live client reuses the preprocessor's add_features()
+    arrow(ax, 2.4, 2.35, 3.6, b2)
+    ax.text(3.2, 2.85, "uses add_features()", fontsize=10, color=INK, va="center")
+    # app -> live client (routed below the boxes)
+    ax.plot([7.2, 7.2, 1.47], [b6, 0.08, 0.08], color=INK, lw=1.3)
+    arrow(ax, 1.47, 0.08, 1.47, b8)
+    ax.text(4.5, 0.13, "live mode", fontsize=10, color=INK, ha="center", va="bottom",
+            bbox=dict(fc="white", ec="none", pad=1))
     save(fig, "uml_class.png")
 
 
 # ----------------------------------------------------------------------------- sequence
 def sequence():
-    fig, ax = canvas()
-    parts = ["User", "Streamlit UI", "Preprocessor", "XGBoost Model", "Result View"]
+    fig, ax = canvas(6.6)
+    parts = ["User", "Streamlit UI", "Open-Meteo API", "Preprocessor", "XGBoost Model"]
     xs = [1.0, 3.5, 6.0, 8.5, 11.0]
     for x, p in zip(xs, parts):
-        ax.add_patch(FancyBboxPatch((x - 0.95, 4.75), 1.9, 0.5, boxstyle="round,pad=0.02,rounding_size=0.08",
-                                    fc=TEAL if p != "User" else INK, ec=INK))
-        ax.text(x, 5.0, p, ha="center", va="center", fontsize=11, fontweight="bold", color="white")
-        ax.plot([x, x], [0.1, 4.75], color=GREY, lw=1, linestyle="--")
-    msgs = [(0, 1, "1: enter weather values", False), (1, 2, "2: build feature vector", False),
-            (2, 2, "3: derive features", False), (2, 3, "4: predict_proba(features)", False),
-            (3, 2, "5: class probabilities", True), (2, 1, "6: intensity class", True),
-            (1, 4, "7: render class, confidence, advice", False), (4, 0, "8: display prediction", True)]
-    y = 4.35
-    for a, b, t, ret in msgs:
-        if a == b:
-            x = xs[a]
-            ax.plot([x, x + 0.6, x + 0.6], [y, y, y - 0.25], color=INK, lw=1.2)
-            arrow(ax, x + 0.6, y - 0.25, x + 0.02, y - 0.25)
-            ax.text(x + 0.7, y - 0.12, t, fontsize=10, va="center", color=INK,
-                    bbox=dict(fc="white", ec="none", pad=1.5))
-            y -= 0.7; continue
+        ax.add_patch(FancyBboxPatch((x - 0.95, 5.95), 1.9, 0.5, boxstyle="round,pad=0.02,rounding_size=0.08",
+                                    fc=INK if p in ("User", "Open-Meteo API") else TEAL, ec=INK))
+        ax.text(x, 6.2, p, ha="center", va="center", fontsize=11, fontweight="bold", color="white")
+        ax.plot([x, x], [0.1, 5.95], color=GREY, lw=1, linestyle="--")
+    # alt fragment: manual or live input
+    top, mid, bot = 5.75, 4.95, 3.15
+    ax.add_patch(Rectangle((0.3, bot), 6.65, top - bot, fill=False, ec=INK, lw=1.2))
+    ax.add_patch(Polygon([(0.3, top), (1.0, top), (1.0, top - 0.2), (0.9, top - 0.3), (0.3, top - 0.3)],
+                         fc=MIST, ec=INK, lw=1))
+    ax.text(0.38, top - 0.15, "alt", fontsize=10, fontweight="bold", va="center", color=INK)
+    ax.text(1.1, top - 0.15, "[manual mode]", fontsize=9.5, va="center", color=GREY)
+    ax.plot([0.3, 6.95], [mid, mid], color=INK, lw=1, linestyle=(0, (4, 3)))
+    ax.text(1.1, mid - 0.17, "[live mode]", fontsize=9.5, va="center", color=GREY)
+    arrow(ax, xs[0], 5.2, xs[1], 5.2, "1: move weather sliders", toff=0.05)
+    arrow(ax, xs[0], 4.45, xs[1], 4.45, "1: select Live mode", toff=0.05)
+    arrow(ax, xs[1], 3.95, xs[2], 3.95, "2: GET hourly weather", toff=0.05)
+    arrow(ax, xs[2], 3.4, xs[1], 3.4, "3: past 2 + next 2 days", dashed=True, toff=0.05)
+    msgs = [(1, 3, "4: build features (add_features)", False, 2.6), (3, 1, "5: 38-feature vector", True, 2.05),
+            (1, 4, "6: predict_proba(features)", False, 1.5), (4, 1, "7: class probabilities", True, 0.95),
+            (1, 0, "8: class, confidence, advice, next hours", True, 0.4)]
+    for a, b, t, ret, y in msgs:
         arrow(ax, xs[a], y, xs[b], y, t, dashed=ret, toff=0.05)
-        y -= 0.5
     save(fig, "uml_sequence.png")
 
 
 # ----------------------------------------------------------------------------- activity
 def activity():
-    fig, ax = canvas()
+    fig, ax = canvas(6.6)
 
     def node(x, y, t, w=2.0, h=0.62, fc=TEAL):
         ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.02,rounding_size=0.14",
@@ -148,40 +171,52 @@ def activity():
         ax.text(x, y, t, ha="center", va="center", fontsize=10.5, color="white" if fc != AMBER else INK,
                 fontweight="bold")
 
+    def diamond(x, y, t):
+        ax.add_patch(Polygon([(x, y + 0.55), (x + 0.85, y), (x, y - 0.55), (x - 0.85, y)], fc=AMBER, ec=INK))
+        ax.text(x, y, t, ha="center", va="center", fontsize=10, fontweight="bold", color=INK)
+
+    y1, y2, y3, y4 = 5.9, 4.25, 2.5, 0.75
     # row 1 (left -> right)
-    ax.add_patch(Circle((0.35, 4.4), 0.17, fc=INK))
+    ax.add_patch(Circle((0.35, y1), 0.17, fc=INK))
     r1 = [(1.75, "Fetch hourly\nweather data"), (4.15, "Clean &\ninterpolate"), (6.55, "Engineer\nfeatures"),
           (8.95, "Create intensity\nclasses")]
-    arrow(ax, 0.52, 4.4, 0.75, 4.4)
+    arrow(ax, 0.52, y1, 0.75, y1)
     for i, (x, t) in enumerate(r1):
-        node(x, 4.4, t)
-        if i < len(r1) - 1: arrow(ax, x + 1.0, 4.4, r1[i + 1][0] - 1.0, 4.4)
+        node(x, y1, t)
+        if i < len(r1) - 1: arrow(ax, x + 1.0, y1, r1[i + 1][0] - 1.0, y1)
     # down to row 2 (right -> left)
-    arrow(ax, 8.95, 4.09, 8.95, 3.06)
+    arrow(ax, 8.95, y1 - 0.31, 8.95, y2 + 0.32)
     r2 = [(8.95, "Rank & select\nfeatures"), (6.55, "Train DT, SVM,\nRF, XGBoost"), (4.15, "Evaluate on\ntest set")]
     for i, (x, t) in enumerate(r2):
-        node(x, 2.75, t)
-        if i < len(r2) - 1: arrow(ax, x - 1.0, 2.75, r2[i + 1][0] + 1.0, 2.75)
-    # decision
-    dx, dy = 1.75, 2.75
-    ax.add_patch(Polygon([(dx, dy + 0.55), (dx + 0.85, dy), (dx, dy - 0.55), (dx - 0.85, dy)], fc=AMBER, ec=INK))
-    ax.text(dx, dy, "Best\nmodel?", ha="center", va="center", fontsize=10, fontweight="bold", color=INK)
-    arrow(ax, 3.15, 2.75, 2.6, 2.75)
-    # no -> back to training (loop over the top of row 2)
-    ax.plot([dx, dx], [dy + 0.55, 3.5], color=INK, lw=1.3); ax.plot([dx, 6.55], [3.5, 3.5], color=INK, lw=1.3)
-    arrow(ax, 6.55, 3.5, 6.55, 3.07)
-    ax.text(3.0, 3.56, "no: tune hyper-parameters", fontsize=9.5, color=INK)
-    # yes -> row 3
-    arrow(ax, dx, dy - 0.55, dx, 1.42)
-    ax.text(dx + 0.1, 1.75, "yes", fontsize=9.5, color=INK)
-    r3 = [(1.75, "Save XGBoost\nmodel"), (4.15, "User enters\nweather (app)"), (6.55, "Predict\nintensity"),
-          (8.95, "Show class\n& advice")]
-    for i, (x, t) in enumerate(r3):
-        node(x, 1.1, t, fc=AMBER if i == 2 else TEAL)
-        if i < len(r3) - 1: arrow(ax, x + 1.0, 1.1, r3[i + 1][0] - 1.0, 1.1)
-    arrow(ax, 9.95, 1.1, 10.55, 1.1)
-    ax.add_patch(Circle((10.75, 1.1), 0.2, fc="white", ec=INK, lw=1.5))
-    ax.add_patch(Circle((10.75, 1.1), 0.12, fc=INK))
+        node(x, y2, t)
+        if i < len(r2) - 1: arrow(ax, x - 1.0, y2, r2[i + 1][0] + 1.0, y2)
+    dx = 1.75
+    diamond(dx, y2, "Best\nmodel?")
+    arrow(ax, 3.15, y2, 2.6, y2)
+    ax.plot([dx, dx], [y2 + 0.55, y2 + 0.75], color=INK, lw=1.3); ax.plot([dx, 6.55], [y2 + 0.75, y2 + 0.75], color=INK, lw=1.3)
+    arrow(ax, 6.55, y2 + 0.75, 6.55, y2 + 0.32)
+    ax.text(3.0, y2 + 0.81, "no: tune hyper-parameters", fontsize=9.5, color=INK)
+    arrow(ax, dx, y2 - 0.55, dx, y3 + 0.32)
+    ax.text(dx + 0.1, y2 - 0.85, "yes", fontsize=9.5, color=INK)
+    # row 3: save model, then choose the input mode in the app
+    node(dx, y3, "Save XGBoost\nmodel")
+    arrow(ax, dx + 1.0, y3, 3.3, y3)
+    diamond(4.15, y3, "Live\nmode?")
+    arrow(ax, 5.0, y3, 5.55, y3)
+    ax.text(5.07, y3 + 0.07, "yes", fontsize=9.5, color=INK)
+    node(6.55, y3, "Fetch live data\n(Open-Meteo)", w=2.0)
+    arrow(ax, 4.15, y3 - 0.55, 4.15, y4 + 0.32)
+    ax.text(4.25, y3 - 0.85, "no", fontsize=9.5, color=INK)
+    # row 4: manual input, predict, show
+    node(4.15, y4, "User enters\nweather (sliders)")
+    node(6.55, y4, "Build features\n& predict", fc=AMBER)
+    node(8.95, y4, "Show result\n& next hours")
+    arrow(ax, 5.15, y4, 5.55, y4)
+    arrow(ax, 6.55, y3 - 0.31, 6.55, y4 + 0.32)
+    arrow(ax, 7.55, y4, 7.95, y4)
+    arrow(ax, 9.95, y4, 10.55, y4)
+    ax.add_patch(Circle((10.75, y4), 0.2, fc="white", ec=INK, lw=1.5))
+    ax.add_patch(Circle((10.75, y4), 0.12, fc=INK))
     save(fig, "uml_activity.png")
 
 
@@ -212,7 +247,7 @@ def architecture():
     for x in [9.15, 6.25, 3.35]:
         arrow(ax, x, 2.55, x - 0.5, 2.55)
     # presentation layer
-    box(3.35, 0.05, 5.3, 1.3, "Streamlit web application", "sliders: humidity, cloud, pressure, wind, recent rain ...\noutput: class, probabilities, advice")
+    box(3.35, 0.05, 5.3, 1.3, "Streamlit web application", "input: sliders, or live weather from the Open-Meteo forecast API\noutput: class, probabilities, advice, next hours")
     arrow(ax, 1.65, 1.85, 1.65, 0.7, head=False); arrow(ax, 1.65, 0.7, 3.35, 0.7)
     actor(ax, 10.4, 0.45, "")
     ax.text(10.75, 0.7, "User", fontsize=11, fontweight="bold", color=INK, va="center")

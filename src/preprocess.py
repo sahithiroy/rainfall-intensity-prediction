@@ -46,6 +46,19 @@ def preprocess(df: pd.DataFrame) -> pd.DataFrame:
     df[feats] = df[feats].clip(df[feats].quantile(0.005), df[feats].quantile(0.995), axis=1)
 
     # 3. Feature engineering
+    df = add_features(df)
+    df = df.dropna().reset_index(drop=True)
+
+    # 4. Target
+    df["intensity"] = intensity_class(df["precipitation"])
+    return df
+
+
+def add_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Build the model's derived features from hourly weather sorted by time.
+    Shared by training (preprocess) and the app's live mode, so both use identical features.
+    Rows at the start lack enough history and come out with NaN in the tendency/rain columns."""
+    df = df.copy()
     hr, mo = df["time"].dt.hour, df["time"].dt.month
     df["hour_sin"], df["hour_cos"] = np.sin(2 * np.pi * hr / 24), np.cos(2 * np.pi * hr / 24)
     df["month_sin"], df["month_cos"] = np.sin(2 * np.pi * mo / 12), np.cos(2 * np.pi * mo / 12)
@@ -67,11 +80,6 @@ def preprocess(df: pd.DataFrame) -> pd.DataFrame:
     df["rain_prev3h"] = pr.shift(3)
     df["rain_last6h"] = pr.shift(1).rolling(6).sum()
     df["rain_last24h"] = pr.shift(1).rolling(24).sum()
-
-    df = df.dropna().reset_index(drop=True)
-
-    # 4. Target
-    df["intensity"] = intensity_class(df["precipitation"])
     return df
 
 

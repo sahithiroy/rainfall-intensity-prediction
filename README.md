@@ -64,9 +64,22 @@ python -m pytest -v tests
 
 When you are done, leave the virtual environment with `deactivate`.
 
+## Live mode (current weather, free)
+
+At the top of the sidebar, choose **Input mode → Live (Open-Meteo)**. The app downloads the current weather for Tirupati from the free [Open-Meteo forecast API](https://open-meteo.com/en/docs) and predicts the rainfall intensity for this hour, with no sliders to set. It's free and needs no API key or sign-up, only an internet connection.
+
+What you see:
+- **This hour:** the predicted class, its confidence and the advice, as in manual mode.
+- **Next hours:** a table for the next 6 hours with the predicted class, confidence and chance of rain. The chance of rain is 100% minus the No Rain probability. These hours use Open-Meteo's *forecast* weather as input, so they are less certain than the current hour.
+- **Live weather used for this hour:** the values the model received. It also shows Open-Meteo's own rain estimate for comparison.
+
+How it works: the app fetches the same 13 hourly variables the model was trained on, for the last 2 days and the next 2 days, in Indian time (IST). It then builds the 38 features with the **same code used in training** (`add_features` in `src/preprocess.py`), so tendencies and rain history come from real past hours, not from sliders. Data is cached for 15 minutes. Use **Refresh live data** to fetch again.
+
+You can change the latitude and longitude, but the model was trained on Tirupati only, so other places may be less reliable; the app shows a warning. With no internet, the app shows an error and manual mode keeps working.
+
 ## Test examples for the app
 
-Set the sidebar sliders to one of these columns and check the prediction. Each one was checked against the app.
+These are for **Manual (sliders)** mode, the default. Set the sidebar sliders to one of these columns and check the prediction. Each one was checked against the app.
 
 | Slider | ☀️ No Rain (summer) | ☀️ No Rain (winter) | 🌦️ Light | 🌧️ Moderate | ⛈️ Heavy (July) | ⛈️ Heavy (October) |
 |---|---|---|---|---|---|---|
@@ -122,7 +135,7 @@ The model looks at the changes together, not one at a time. Humidity rising whil
 ## Layout
 ```
 data/      raw + cleaned hourly data
-src/       fetch_data.py, preprocess.py, train.py
+src/       fetch_data.py, preprocess.py, train.py, live.py (Open-Meteo live mode)
 models/    xgb_model.json, meta.json
 outputs/   figures (01-07), metrics.json, model_comparison.csv, feature_ranking.csv
 docs/      PROJECT_EXPLANATION.md, first-review PPT (+ ppt_build/ generator)

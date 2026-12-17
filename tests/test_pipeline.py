@@ -101,3 +101,41 @@ def test_streamlit_app_runs_without_errors():
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
     assert not at.exception
     assert len(at.metric) == 1
+
+
+def _fake_live_raw(n=96):
+    """Real raw rows, re-timed so they run from 2 days ago to 2 days ahead (no internet needed)."""
+    raw = pd.read_csv(RAW).iloc[-n:].drop(columns=["station"]).reset_index(drop=True)
+    import live
+    start = live.current_hour() - pd.Timedelta(hours=48)
+    raw["time"] = pd.date_range(start, periods=n, freq="h").strftime("%Y-%m-%dT%H:%M")
+    return raw
+
+
+# TC12
+def test_live_features_match_training_features():
+    import live
+    raw = pd.read_csv(RAW).iloc[-500:].reset_index(drop=True)
+    lv = live.build_features(raw.drop(columns=["station"])).set_index("time")
+    tr = preprocess(raw).set_index("time")
+    common = tr.index.intersection(lv.index)
+    assert len(common) > 400
+    # time, wind-direction and rain-history features are never clipped, so they must match exactly
+    cols = ["hour_sin", "hour_cos", "month_sin", "month_cos", "rain_prev1h", "rain_prev3h",
+            "rain_last6h", "rain_last24h"]
+    pd.testing.assert_frame_equal(lv.loc[common, cols], tr.loc[common, cols])
+    assert not lv.loc[common, META["features"]].isna().any().any()
+
+
+# TC13
+def test_streamlit_app_live_mode_with_fake_api(monkeypatch):
+    import live
+    from streamlit.testing.v1 import AppTest
+    fake = _fake_live_raw()
+    monkeypatch.setattr(live, "fetch_hourly", lambda *a, **k: fake.copy())
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
+    at.sidebar.radio[0].set_value("Live (Open-Meteo)").run()
+    assert not at.exception
+    assert not at.error
+    assert len(at.metric) == 1
+    assert len(at.dataframe) >= 1          # next-hours table

@@ -262,8 +262,9 @@ add(("p", "No paid software, data or hardware is required: Python, the libraries
      "data are free. The only cost is the development effort of the team. The project is economically "
      "feasible."))
 add(("h3", "3.5.3 Operational Feasibility"))
-add(("p", "The Streamlit application runs in any web browser. Users move sliders and immediately see the "
-     "predicted class, its probability and practical advice, so no technical knowledge is needed. The project "
+add(("p", "The Streamlit application runs in any web browser. Users either move sliders or switch to live mode, "
+     "which fills in the current weather automatically, and immediately see the predicted class, its "
+     "probability and practical advice, so no technical knowledge is needed. The project "
      "is operationally feasible."))
 
 # ======================= CHAPTER 4
@@ -272,13 +273,14 @@ add(("h2", "4.1 Hardware Requirements"))
 add(("table", "Table 4.1: Hardware requirements", ["Component", "Minimum", "Recommended"],
      [["Processor", "Intel Core i3 / AMD Ryzen 3", "Intel Core i5 / AMD Ryzen 5 or above"],
       ["RAM", "8 GB", "16 GB"], ["Storage", "5 GB free", "10 GB free (SSD)"],
-      ["Network", "Internet connection for data download", "Broadband"]], [1.5, 2.5, 3.0]))
+      ["Network", "Internet connection for data download and live mode", "Broadband"]], [1.5, 2.5, 3.0]))
 add(("h2", "4.2 Software Requirements"))
 add(("table", "Table 4.2: Software requirements", ["Software", "Version / details"],
      [["Operating system", "Windows 10/11, Linux or macOS"], ["Language", "Python 3.10 or above (Anaconda distribution)"],
       ["Data handling", "pandas 2.x, NumPy"], ["Machine learning", "scikit-learn 1.3+, XGBoost 2.0+"],
       ["Explainability", "SHAP 0.44+"], ["Visualisation", "Matplotlib, Seaborn"],
-      ["Web framework", "Streamlit 1.30+"], ["Testing", "pytest"],
+      ["Web framework", "Streamlit 1.30+"],
+      ["Live weather data", "Open-Meteo Forecast API (free, no API key or registration)"], ["Testing", "pytest"],
       ["IDE", "Visual Studio Code / Jupyter Notebook"], ["Browser", "Chrome, Edge or Firefox"]], [2.0, 5.0]))
 add(("h2", "4.3 Functional Requirements"))
 add(("numbered", [
@@ -290,6 +292,9 @@ add(("numbered", [
     "The system shall save the best model and load it in the web application.",
     "The web application shall accept weather inputs and display the predicted class, class probabilities "
     "and advice.",
+    "In live mode, the web application shall fetch the current weather for Tirupati from the Open-Meteo "
+    "Forecast API, build the features with the same code used in training, and display the predicted class "
+    "for the current hour and the next six hours, together with the weather values used.",
 ]))
 add(("h2", "4.4 Non-Functional Requirements"))
 add(("bullets", [
@@ -299,6 +304,9 @@ add(("bullets", [
     "**Usability:** the interface shall be usable without any programming knowledge.",
     "**Portability:** the system shall run on Windows, Linux and macOS.",
     "**Maintainability:** the code shall be modular, with one script per pipeline stage.",
+    "**Availability:** live weather shall be cached for 15 minutes; if the internet or the API is unavailable, "
+    "the application shall show a clear message and manual (slider) mode shall keep working.",
+    "**Cost:** live mode shall use only free data sources that need no API key or payment.",
 ]))
 
 # ======================= CHAPTER 5
@@ -335,25 +343,31 @@ add(("table", "Table 5.2: Rainfall intensity classes", ["Class", "Name", "Rain r
 add(("h2", "5.3 UML Diagrams"))
 add(("p", "The Unified Modelling Language (UML) is used to describe the structure and behaviour of the system."))
 add(("h3", "5.3.1 Use Case Diagram"))
-add(("p", "The use case diagram (Figure 5.2) shows two actors. The **User** (farmer, planner) enters weather "
-     "parameters, obtains the predicted intensity and views probabilities, advice and evaluation charts. The "
-     "**Admin** collects data, pre-processes it, selects features and trains and evaluates models."))
+add(("p", "The use case diagram (Figure 5.2) shows two actors and one external system. The **User** (farmer, "
+     "planner) enters weather parameters or uses live mode, obtains the predicted intensity and views the "
+     "probabilities, the next-hours outlook, advice and evaluation charts. Live mode extends the entry of weather "
+     "parameters: the values are filled in from the **Open-Meteo API**, which also supplies the historical data "
+     "collected by the **Admin**. The Admin collects data, pre-processes it, selects features and trains and "
+     "evaluates models."))
 add(("figure", "uml_use_case.png", "Figure 5.2: Use case diagram", 6.3))
 add(("h3", "5.3.2 Class Diagram"))
 add(("p", "The class diagram (Figure 5.3) shows the main components with their attributes and operations. Data "
      "flows from WeatherDataFetcher through Preprocessor and FeatureSelector to ModelTrainer, which trains the "
-     "XGBoostModel and uses the Evaluator. The PredictionApp uses the trained XGBoostModel."))
+     "XGBoostModel and uses the Evaluator. The PredictionApp uses the trained XGBoostModel and, in live mode, the "
+     "LiveWeatherClient, which fetches current weather and reuses the Preprocessor's add_features() operation."))
 add(("figure", "uml_class.png", "Figure 5.3: Class diagram", 6.3))
 add(("h3", "5.3.3 Sequence Diagram"))
-add(("p", "The sequence diagram (Figure 5.4) shows the interaction when a user requests a prediction: the UI "
-     "builds the feature vector, derived features are computed, the model returns class probabilities and the "
-     "result is displayed."))
+add(("p", "The sequence diagram (Figure 5.4) shows the interaction when a user requests a prediction. An alt "
+     "fragment shows the two input modes: in manual mode the user moves the sliders; in live mode the UI "
+     "requests the past two and next two days of hourly weather from the Open-Meteo API. In both cases the "
+     "features are then built with add_features(), the model returns class probabilities and the class, "
+     "confidence, advice and next-hours outlook are displayed."))
 add(("figure", "uml_sequence.png", "Figure 5.4: Sequence diagram", 6.3))
 add(("h3", "5.3.4 Activity Diagram"))
 add(("p", "The activity diagram (Figure 5.5) shows the end-to-end workflow, including the loop of training, "
      "evaluation and hyper-parameter tuning until the best model is selected, followed by prediction in the "
-     "application."))
-add(("figure", "uml_activity.png", "Figure 5.5: Activity diagram", 6.3))
+     "application, where a decision node chooses between live weather from Open-Meteo and manual slider input."))
+add(("figure", "uml_activity.png", "Figure 5.5: Activity diagram", 5.6))
 
 # ======================= CHAPTER 6
 add(("h1", "IMPLEMENTATION"))
@@ -361,7 +375,7 @@ add(("h2", "6.1 Tools and Technologies"))
 add(("table", "Table 6.1: Tools and technologies used", ["Tool", "Purpose in the project"],
      [["Python 3", "Programming language for the whole system"],
       ["Anaconda", "Python distribution and package management"],
-      ["Open-Meteo API", "Free REST API providing ERA5 historical weather data"],
+      ["Open-Meteo API", "Free REST API: ERA5 historical weather (training) and forecast data (live mode)"],
       ["pandas, NumPy", "Data loading, cleaning, interpolation and feature engineering"],
       ["scikit-learn", "Train/test split, scaling, Decision Tree, SVM, Random Forest, mutual information, "
                        "cross-validation and metrics"],
@@ -391,7 +405,9 @@ mods = [
      "humidity, cloud cover, low cloud and temperature, plus the one-hour change in gusts, capture approaching "
      "weather systems. Values of humidity, cloud cover and radiation in the previous hour, and the rain observed "
      "in the previous 1, 2 and 3 hours and the sums over the last 6 and 24 hours, provide short-term memory. "
-     "Every one of these values is known before the hour being predicted. Finally, the hourly precipitation is "
+     "Every one of these values is known before the hour being predicted. This step is written as a separate "
+     "function, add_features(), so that the live mode of the application builds its features with exactly the "
+     "same code as training. Finally, the hourly precipitation is "
      "converted into the four intensity classes. The result is 70,104 rows with 38 features."),
     ("6.2.4 Feature Selection Module",
      "Four ranking methods are applied on the training set only: absolute Pearson correlation with the rain "
@@ -414,7 +430,18 @@ mods = [
      "for humidity, temperature, dew point, pressure, the four cloud-cover values, wind speed, gusts, radiation "
      "and recent rainfall. Derived features are computed from these inputs, and the application displays the "
      "predicted class with an icon, the confidence, a bar chart of all class probabilities, practical advice "
-     "and the evaluation figures."),
+     "and the evaluation figures. An input-mode switch at the top of the sidebar selects manual (slider) "
+     "input or live input."),
+    ("6.2.8 Live Data Module (live.py)",
+     "In live mode the application calls the free Open-Meteo Forecast API (api.open-meteo.com/v1/forecast) "
+     "with the coordinates of Tirupati, the same 13 hourly weather variables used for training and the "
+     "Asia/Kolkata time zone. It requests the past two days and the next two days, so that the tendency and "
+     "rain-history features of the current hour are computed from real previous hours rather than from "
+     "assumed values. The response is lightly cleaned as in training (invalid values removed and short gaps "
+     "interpolated) and passed to add_features(). The row for the current hour is used for the main "
+     "prediction, and the following six rows, whose inputs are Open-Meteo forecasts, give an outlook for the "
+     "next hours. Results are cached for 15 minutes, a Refresh button fetches new data, and network errors "
+     "are reported without stopping the manual mode. The API is free and needs no key or registration."),
 ]
 for h, t in mods:
     add(("h3", h)); add(("p", t))
@@ -498,12 +525,17 @@ add(("table", "Table 7.1: Test cases and results", ["ID", "Test case", "Input", 
       ["TC08", "Reported accuracy reproducible", "Re-created test split", f"Accuracy = {pct(acc)} and > baseline", "Pass"],
       ["TC09", "Typical dry conditions", "Median feature values", "Predicted class = No Rain", "Pass"],
       ["TC10", "Stormy conditions", "RH 97%, full cloud, 8 mm rain in previous hour", "Moderate or Heavy", "Pass"],
-      ["TC11", "Web application end to end", "app.py (headless)", "Runs without exception; shows result", "Pass"]],
+      ["TC11", "Web application end to end", "app.py (headless)", "Runs without exception; shows result", "Pass"],
+      ["TC12", "Live features match training features", "Last 500 raw hours through live.build_features",
+       "Time and rain-history features equal to training; no missing model features", "Pass"],
+      ["TC13", "Web application in live mode", "app.py with a simulated Open-Meteo response",
+       "Runs without exception; shows result and next-hours table", "Pass"]],
      [0.6, 1.6, 1.8, 2.3, 0.7]))
 add(("h2", "7.3 Test Results"))
-add(("p", "All 11 automated test cases passed (pytest output: \"11 passed\"). In particular, TC05 confirms that the "
+add(("p", "All 13 automated test cases passed (pytest output: \"13 passed\"). In particular, TC05 confirms that the "
      "model never sees the rain of the hour it predicts, and TC08 confirms that the accuracy reported in this "
-     "document is exactly reproducible from the saved model."))
+     "document is exactly reproducible from the saved model. TC12 and TC13 use stored data in place of the "
+     "live API, so the tests also run without an internet connection."))
 
 # ======================= CHAPTER 8
 add(("h1", "RESULTS AND DISCUSSION"))
@@ -596,6 +628,16 @@ add(("p", "The Streamlit application is started with the command streamlit run a
      "expandable section with the evaluation figures. For typical dry conditions the application predicts "
      "No Rain with about 99% confidence; for humid, fully clouded conditions with recent rain it predicts "
      "Moderate rain."))
+add(("h3", "8.8.1 Live Mode"))
+add(("p", "Selecting Live (Open-Meteo) in the sidebar removes the need to enter any values. The application "
+     "downloads the current weather for Tirupati, predicts the intensity class for the current hour, and shows "
+     "a table with the predicted class, confidence and chance of rain (one minus the No Rain probability) for "
+     "the next six hours. An expandable section lists the live values the model received and, for comparison, "
+     "Open-Meteo's own rain estimate for the hour. For example, on 17 December 2026 at 18:00 IST the live data "
+     "showed 66% relative humidity, 26.1 °C and no rain in the previous 24 hours, and the application correctly "
+     "predicted No Rain for the current hour and the following six. Because the next-hour outlook uses "
+     "forecast weather as input, it is less certain than the current-hour prediction, and the application "
+     "states this."))
 
 # ======================= CHAPTER 9
 add(("h1", "CONCLUSION AND FUTURE ENHANCEMENTS"))
@@ -606,8 +648,9 @@ add(("p", "This project developed a complete machine-learning system for predict
      "cover, humidity, dew point and short-term temperature change as the most important parameters. Among four "
      f"classifiers, XGBoost performed best with {pct(acc)} test accuracy and {pct(cv)} cross-validated accuracy, "
      f"well above the {pct(base)} majority baseline. The pipeline is free of data leakage, fully reproducible "
-     "and verified by 11 automated tests. SHAP explanations make the model's decisions transparent, and the "
-     "Streamlit application makes the model usable by non-experts. The main limitation is the low recall for "
+     "and verified by 13 automated tests. SHAP explanations make the model's decisions transparent, and the "
+     "Streamlit application, with its free live mode based on the Open-Meteo Forecast API, makes the model "
+     "usable by non-experts without entering any values. The main limitation is the low recall for "
      "the rare Heavy class."))
 add(("h2", "9.2 Future Enhancements"))
 add(("numbered", [
@@ -617,7 +660,7 @@ add(("numbered", [
     "Add neighbouring stations (Chittoor, Chennai, Nellore) to obtain more heavy-rain examples and a more "
     "general model.",
     "Validate with a time-based split (train 2018-2023, test 2024-2025).",
-    "Integrate live data from the Open-Meteo forecast API so that the application predicts automatically.",
+    "Validate the live-mode outlook for the next hours against observed rainfall over a full monsoon season.",
     "Compare with deep-learning sequence models such as LSTM and 1D-CNN.",
     "Deploy the application on the cloud and add SMS or WhatsApp alerts for heavy rain.",
 ]))
@@ -654,5 +697,6 @@ REFERENCES = [
 APPENDIX = [("A.1 fetch_data.py", ROOT / "src" / "fetch_data.py"),
             ("A.2 preprocess.py", ROOT / "src" / "preprocess.py"),
             ("A.3 train.py", ROOT / "src" / "train.py"),
-            ("A.4 app.py", ROOT / "app.py"),
-            ("A.5 tests/test_pipeline.py", ROOT / "tests" / "test_pipeline.py")]
+            ("A.4 live.py", ROOT / "src" / "live.py"),
+            ("A.5 app.py", ROOT / "app.py"),
+            ("A.6 tests/test_pipeline.py", ROOT / "tests" / "test_pipeline.py")]

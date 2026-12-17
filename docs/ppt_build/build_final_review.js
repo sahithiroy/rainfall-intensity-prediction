@@ -207,8 +207,8 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
     ["Time-based validation", `Train 2018-23, test 2024-25: ${pct(ch.xgboost.accuracy)}`],
     ["Persistence baseline", `XGBoost beats "same as last hour" by ${((meta.test_accuracy - pers.accuracy) * 100).toFixed(1)} points`],
     ["Error analysis", "Errors sit at class boundaries; Heavy recall is the weak spot"],
-    ["Automated testing", "11 test cases, all passing (pytest)"],
-    ["Web app finalised", "Tested end to end; output screens captured"],
+    ["Automated testing", "13 test cases, all passing (pytest)"],
+    ["Live mode in the app", "Current weather from the free Open-Meteo API, no key"],
     ["Documentation", "Project report (Word + PDF) and IEEE-style research paper"],
   ];
   done.forEach(([h, d], i) => {
@@ -238,7 +238,7 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
     ["Feature Selection", "Average rank of correlation, MI, RF and XGBoost importance"],
     ["Model Training", "XGBoost + DT, SVM, RF; 80/20 split; 5-fold CV"],
     ["Evaluation & XAI", "Accuracy, P, R, F1, confusion matrix, baselines, SHAP"],
-    ["Web Application", "app.py: sliders in; class, probabilities and advice out"],
+    ["Web Application", "app.py: sliders or live weather in; class, advice, next hours out"],
   ];
   mods.forEach(([h, d], i) => {
     const col = i % 2, r = Math.floor(i / 2);
@@ -322,10 +322,10 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
   const s = content("Hardware and Software Requirements");
   const blocks = [
     ["Hardware", ["Processor: Intel Core i5 / AMD Ryzen 5 or above", "RAM: 8 GB minimum (16 GB recommended)",
-                  "Storage: 5 GB free", "Internet connection for data download"]],
+                  "Storage: 5 GB free", "Internet for data download and live mode"]],
     ["Software", ["OS: Windows 10/11 or Linux", "Python 3.10+ (Anaconda)",
                   "pandas, numpy, scikit-learn, xgboost, shap", "matplotlib, seaborn, streamlit, pytest",
-                  "VS Code / Jupyter Notebook; web browser"]],
+                  "Open-Meteo Forecast API (free, no key)", "VS Code / Jupyter Notebook; web browser"]],
   ];
   blocks.forEach(([h, items], i) => {
     const x = 0.6 + i * 6.2;
@@ -337,10 +337,10 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
 }
 
 // ============================================================ 14-17 UML
-[["UML: Use Case Diagram", "uml_use_case.png", "User predicts; admin collects data and trains."],
- ["UML: Class Diagram", "uml_class.png", "One class per module."],
- ["UML: Sequence Diagram", "uml_sequence.png", "What happens when the user changes a slider in the app."],
- ["UML: Activity Diagram", "uml_activity.png", "End-to-end workflow."]].forEach(([t, f, n]) => {
+[["UML: Use Case Diagram", "uml_use_case.png", "User predicts manually or in live mode (Open-Meteo); admin collects data and trains."],
+ ["UML: Class Diagram", "uml_class.png", "One class per module; LiveWeatherClient reuses add_features()."],
+ ["UML: Sequence Diagram", "uml_sequence.png", "Manual or live input (alt), then features, prediction and result."],
+ ["UML: Activity Diagram", "uml_activity.png", "End-to-end workflow, with the live-mode decision in the app."]].forEach(([t, f, n]) => {
   const s = content(t, n);
   fit(s, path.join(OUT, f), 0.6, 1.35, 12.1, 5.5);
 });
@@ -352,14 +352,15 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
     ["fetch_data.py", "Open-Meteo API: 2018-2025, 14 hourly variables"],
     ["preprocess.py", "Cleaning, 38 features, AMS intensity classes"],
     ["train.py", "Ranks features, trains 4 models, SHAP, saves model"],
-    ["app.py", "Streamlit UI: loads the model and predicts"],
-    ["tests/test_pipeline.py", "11 automated test cases (pytest)"],
+    ["live.py", "Open-Meteo Forecast API: live weather, same features"],
+    ["app.py", "Streamlit UI: manual or live mode; predicts"],
+    ["tests/test_pipeline.py", "13 automated test cases (pytest)"],
   ];
   steps.forEach(([f, d], i) => {
-    const y = 1.45 + i * 1.05;
-    card(s, 0.6, y, 6.3, 0.92);
+    const y = 1.45 + i * 0.9;
+    card(s, 0.6, y, 6.3, 0.8);
     T(s, [{ text: f, options: { bold: true, color: C.teal, fontSize: 16, fontFace: "Courier New", breakLine: true } },
-          { text: d, options: { fontSize: 14 } }], { x: 0.85, y: y + 0.05, w: 5.9, h: 0.82, valign: "middle" });
+          { text: d, options: { fontSize: 14 } }], { x: 0.85, y: y + 0.03, w: 5.9, h: 0.74, valign: "middle" });
   });
   card(s, 7.2, 1.45, 5.5, 5.0, C.ink);
   T(s, "train.py (core)", { x: 7.45, y: 1.55, w: 5.0, h: 0.4, fontSize: 14, bold: true, color: C.amber });
@@ -382,21 +383,22 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
 
 // ============================================================ 19 Testing
 {
-  const s = content("Testing: 11 Test Cases, All Passed");
+  const s = content("Testing: 13 Test Cases, All Passed");
   const tc = [
     ["TC01", "Class boundaries 0.1 / 2.5 / 7.6 mm/h"], ["TC02", "Raw data complete: 70,128 unique hours"],
     ["TC03", "No missing values after cleaning"], ["TC04", "Humidity within 0-100%"],
     ["TC05", "No target leakage in features"], ["TC06", "All four classes present"],
     ["TC07", "Probabilities valid (4 values, sum to 1)"], ["TC08", "Reported 92.78% accuracy reproducible"],
     ["TC09", "Typical dry weather gives No Rain"], ["TC10", "Stormy weather gives Moderate or Heavy"],
-    ["TC11", "Web app runs without errors"],
+    ["TC11", "Web app runs without errors"], ["TC12", "Live features match training features"],
+    ["TC13", "Web app in live mode (simulated API)"],
   ];
   const half = (a) => a.map(([id, d]) => [{ text: id, options: { bold: true } }, d,
                                           { text: "Pass", options: { bold: true, color: C.green } }]);
   const opts = (x) => tableOpts({ x, y: 1.4, w: 5.95, colW: [0.95, 4.0, 1.0], fontSize: 14, rowH: 0.56 });
-  s.addTable([hdrRow(["ID", "Test case", "Result"]), ...half(tc.slice(0, 6))], opts(0.6));
-  s.addTable([hdrRow(["ID", "Test case", "Result"]), ...half(tc.slice(6))], opts(6.75));
-  T(s, "Unit, integration and system tests with pytest: 11 passed.", { x: 6.75, y: 5.0, w: 5.95, h: 0.9, fontSize: 15, italic: true, color: C.teal });
+  s.addTable([hdrRow(["ID", "Test case", "Result"]), ...half(tc.slice(0, 7))], opts(0.6));
+  s.addTable([hdrRow(["ID", "Test case", "Result"]), ...half(tc.slice(7))], opts(6.75));
+  T(s, "Unit, integration and system tests with pytest: 13 passed. TC12-13 need no internet.", { x: 6.75, y: 5.5, w: 5.95, h: 0.8, fontSize: 15, italic: true, color: C.teal });
 }
 
 // ============================================================ 20 Results: accuracy chart
@@ -495,7 +497,9 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
 
 // ============================================================ 25-26 Output screens
 [["Output Screen 1: Typical Dry Hour", "app_norain.png", "Default (median) weather: No Rain with 99% confidence and the matching advice."],
- ["Output Screen 2: Stormy Hour", "app_storm.png", "Humidity and all cloud layers at 100%, strong gusts and heavy recent rain: Moderate rain, 82% confidence."]]
+ ["Output Screen 2: Stormy Hour", "app_storm.png", "Humidity and all cloud layers at 100%, strong gusts and heavy recent rain: Moderate rain, 82% confidence."],
+ ["Output Screen 3: Live Mode", "app_live.png", "Live (Open-Meteo): current Tirupati weather fetched automatically (17 Dec 2026, 18:00 IST); No Rain."],
+ ["Output Screen 4: Live Mode, Next Hours", "app_live_next.png", "Outlook for the next 6 hours from forecast inputs, and the live values the model received."]]
   .forEach(([t, f, cap]) => {
     const s = content(t);
     fit(s, path.join(SCR, f), 0.6, 1.3, 12.1, 5.0);
@@ -546,8 +550,8 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
     `XGBoost is the best model: ${pct(meta.test_accuracy)} test, ${pct(meta.cv_accuracy_mean)} cross-validated, ${pct(ch.xgboost.accuracy)} on unseen years`,
     "Beats Random Forest, SVM, Decision Tree and both baselines",
     "Recent rain, cooling, deep cloud, gusts and saturated air drive heavy-rain predictions (SHAP)",
-    "No data leakage; 11 automated tests pass",
-    "Delivered: web app, project report and research paper",
+    "No data leakage; 13 automated tests pass",
+    "Delivered: web app with free live mode, project report and research paper",
   ]), { x: 0.6, y: 1.5, w: 7.6, h: 5.3, fontSize: 18 });
   card(s, 8.6, 1.5, 4.1, 5.2, C.ink);
   T(s, pct(meta.test_accuracy), { x: 8.8, y: 2.0, w: 3.7, h: 1.0, fontSize: 48, bold: true, fontFace: HEAD, color: C.amber, align: "center" });
@@ -564,7 +568,7 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
     ["Forecast ahead", "Predict 1-6 hours ahead instead of the current hour"],
     ["Ground truth", "Validate against rain gauges and Doppler radar"],
     ["More stations", "Extend across Andhra Pradesh for more heavy-rain examples"],
-    ["Live data", "Use live Open-Meteo forecasts in the app"],
+    ["Validate live outlook", "Compare next-6-hour predictions with observed rain"],
     ["Deep learning", "Compare with LSTM / temporal CNN on hourly sequences"],
   ];
   fe.forEach(([h, d], i) => {
@@ -581,10 +585,10 @@ const row = (m, f) => metrics.comparison.find((r) => r.model === m && r.features
 {
   const s = content("Project Deliverables");
   const del = [
-    ["Source code", "fetch_data.py, preprocess.py, train.py, app.py, tests"],
+    ["Source code", "fetch_data.py, preprocess.py, train.py, live.py, app.py, tests"],
     ["Trained model", "xgb_model.json + meta.json"],
     ["Web application", "Streamlit app (streamlit run app.py)"],
-    ["Project report", "46 pages, Word and PDF"],
+    ["Project report", "49 pages, Word and PDF"],
     ["Research paper", "IEEE two-column, 5 pages, Word and PDF"],
     ["Presentations", "First review and final review decks"],
   ];

@@ -305,18 +305,25 @@ add(("table", "Table VII", "Comparison with previous studies",
       ["<b>This work</b>", "<b>4-class, hourly</b>", f"<b>{acc:.1f}</b>"]],
      [0.46, 0.34, 0.2]))
 add(("h2", "H. Deployment"))
-add(("p", "The final model is served through a Streamlit web application. The user sets the month, hour and "
-     "current weather conditions with sliders; derived features are computed automatically, and the "
-     "application displays the predicted class, the probability of each class and advice for the predicted "
-     "intensity. Eleven automated tests cover the class boundaries, data integrity, absence of leakage, "
-     "reproducibility of the reported accuracy and the application itself."))
+add(("p", "The final model is served through a Streamlit web application with two input modes. In manual mode "
+     "the user sets the month, hour and current weather conditions with sliders; derived features are "
+     "computed automatically, and the application displays the predicted class, the probability of each "
+     "class and advice for the predicted intensity."))
+add(("p", "In live mode the application needs no input. It requests the same 13 hourly variables from the free "
+     "Open-Meteo Forecast API [8] for the previous two and the next two days, and builds the features with the "
+     "same function used in training, so the tendency and rainfall-history features come from real preceding "
+     "hours. The current hour is classified, and an outlook for the next six hours is produced from forecast "
+     "inputs. Responses are cached for 15 minutes, and the API requires neither a key nor payment. Thirteen "
+     "automated tests cover the class boundaries, data integrity, absence of leakage, reproducibility of the "
+     "reported accuracy, agreement between live and training features, and the application in both modes."))
 
 # ------------------------------------------------------------------ VI
 add(("h1", "VI. Limitations"))
 add(("p", "First, ERA5 is a reanalysis product on a grid of about 31 km, not a rain-gauge record; it smooths "
      "short, intense convective events and probably under-represents heavy rain. Second, the study covers a "
      "single location. Third, the model nowcasts the current hour and does not provide a forecast with lead "
-     "time. Fourth, the extreme imbalance of the classes limits recall for Moderate and Heavy rain. Finally, "
+     "time; the next-hour outlook of the live mode depends on NWP forecast inputs and has not yet been "
+     "validated. Fourth, the extreme imbalance of the classes limits recall for Moderate and Heavy rain. Finally, "
      "hyper-parameters were set manually."))
 
 # ------------------------------------------------------------------ VII
